@@ -18,6 +18,8 @@
 
 ## Gemini 分流
 
-Gemini、AI Studio 的相关端点以及 Google 账号鉴权请求走「AI」。Google 搜索、YouTube、Drive 和 Play 的常用域名继续按通用规则分流。其他 Google 产品使用 `accounts.google.com` 或 `oauth2.googleapis.com` 登录时，这两个域名也走「AI」。
+Gemini、AI Studio 的相关端点及 Google 账号鉴权请求走「AI」。Gemini 页面可能调用的 `play.google.com`、`ogs.google.com`、`apis.google.com`、`myaccount.google.com` 这四个域名也走「AI」，`clients6.google.com` 及其子域名同样适用。
+
+这些域名为 Google 产品共用。Play 网页及发往 `play.google.com` 的 App 请求一并走「AI」。Google 搜索、YouTube、Drive 的常用域名及 `dl.google.com`、`*.gvt1.com` 等 Play 下载域名继续按通用规则分流。
 
 遇到出口 IP 不一致时，更新脚本后在「AI」组直接选择一个具体的非港澳台节点，再关闭旧连接并重新打开 Gemini。「AI」组已移除「优选均衡」直选项。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。

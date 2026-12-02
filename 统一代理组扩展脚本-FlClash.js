@@ -208,6 +208,14 @@ function main(config, profileName) {
     'DOMAIN,appsgenaiserver-pa.clients6.google.com,AI',
     'DOMAIN,appsgenaiserver-pa.googleapis.com,AI',
 
+    // Gemini 页面可调用的 Google 共用站点和 API。
+    // play.google.com 的网页与日志共用主机名，因此一起分流。
+    'DOMAIN,play.google.com,AI',
+    'DOMAIN,ogs.google.com,AI',
+    'DOMAIN,apis.google.com,AI',
+    'DOMAIN,myaccount.google.com,AI',
+    'DOMAIN-SUFFIX,clients6.google.com,AI',
+
     // Gemini Code Assist IDE 的主 API。
     'DOMAIN,cloudaicompanion.googleapis.com,AI',
 
