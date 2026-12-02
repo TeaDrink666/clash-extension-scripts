@@ -122,7 +122,7 @@ function main(config, profileName) {
   if (providerNames.length) manual.use = [...providerNames];
   const ai = {
     name: names[5], type: 'select',
-    proxies: [names[0], names[2], names[6], names[1], names[3], names[4], ...nodeNames, 'DIRECT'],
+    proxies: [names[0], names[2], names[6], names[1], names[3], ...nodeNames, 'DIRECT'],
     'exclude-filter': info
   };
   if (providerNames.length) ai.use = [...providerNames];
@@ -165,7 +165,20 @@ function main(config, profileName) {
   const customPrependRules = [
     // Gemini 主站、静态资源和带 gemini 字样的网页后端统一按关键词匹配。
     'DOMAIN-KEYWORD,gemini,AI',
-    // 不含 gemini 字样的相关端点继续单独匹配。
+    // Google 账号鉴权与风控端点。账号域名也供其他 Google 服务登录使用。
+    'DOMAIN,accounts.google.com,AI',
+    'DOMAIN,oauth2.googleapis.com,AI',
+    'DOMAIN,jnn-pa.googleapis.com,AI',
+
+    // 不含 gemini 字样的 Gemini 与 AI Studio 相关端点。
+    'DOMAIN,robinfrontend-pa.googleapis.com,AI',
+    'DOMAIN,proactivebackend-pa.googleapis.com,AI',
+    'DOMAIN,geller-pa.googleapis.com,AI',
+    'DOMAIN,bard.google.com,AI',
+    'DOMAIN,makersuite.google.com,AI',
+    'DOMAIN-SUFFIX,deepmind.com,AI',
+    'DOMAIN-SUFFIX,deepmind.google,AI',
+
     // Gemini Canvas 的实时请求，以及 Google 防火墙清单中的辅助端点。
     'DOMAIN,signaler-pa.clients6.google.com,AI',
     'DOMAIN,waa-pa.clients6.google.com,AI',
