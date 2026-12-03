@@ -1,7 +1,9 @@
-// FlClash 版本：各机场统一为七个代理组。
+// FlClash 版本：各机场统一为九个代理组。
 // 脚本默认启用 IPv6 和 DNS AAAA 解析，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择', '自动选择', '优选自动', '故障转移', '优选均衡', 'AI', '低倍率优选自动'];
+  const jpSgName = '优选自动-JP&SG';
+  const lowRateJpSgName = '低倍率优选自动-JP&SG';
+  const names = ['手动选择', '自动选择', '优选自动', '故障转移', '优选均衡', 'AI', '低倍率优选自动', jpSgName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
@@ -14,6 +16,11 @@ function main(config, profileName) {
   // 未标倍率、1倍率及更高倍率不加入；这里只识别标记，不查询机场计费。
   const lowRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*倍率';
   const lowRateRE = new RegExp(lowRate);
+  const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
+  const jpSgRE = new RegExp(jpSg, 'i');
+  const jpSgFilter = '(?i:' + jpSg + ')';
+  // Mihomo 的集合过滤使用单个正则，两个前瞻确保地区和倍率同时匹配、顺序不限。
+  const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
   const nodes = (config.proxies || []).filter(p =>
@@ -41,6 +48,8 @@ function main(config, profileName) {
   const automaticNodes = nodeNames;
   const nonRegionalNodes = automaticNodes.filter(n => !regionRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
+  const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
+  const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
   if (!nonRegionalNodes.length && !providerNames.length) {
     throw new Error('没有非港澳台节点，无法创建优选自动和优选均衡组。');
   }
@@ -114,15 +123,23 @@ function main(config, profileName) {
     if (type === 'url-test') group.tolerance = 50;
     return group;
   }
+  function jpSgAutomatic(name, proxies, filter) {
+    return {
+      ...automatic(name, 'url-test',
+        proxies.length || providerNames.length ? proxies : ['REJECT'],
+        [info, region].join('|')),
+      filter
+    };
+  }
   const manual = {
     name: names[0], type: 'select',
-    proxies: [names[2], names[6], names[1], names[3], names[4], ...nodeNames, 'DIRECT'],
+    proxies: [names[2], names[6], jpSgName, lowRateJpSgName, names[1], names[3], names[4], ...nodeNames, 'DIRECT'],
     'exclude-filter': info
   };
   if (providerNames.length) manual.use = [...providerNames];
   const ai = {
     name: names[5], type: 'select',
-    proxies: [names[0], names[2], names[6], names[1], names[3], ...nodeNames, 'DIRECT'],
+    proxies: [names[0], names[2], names[6], jpSgName, lowRateJpSgName, names[1], names[3], ...nodeNames, 'DIRECT'],
     'exclude-filter': info
   };
   if (providerNames.length) ai.use = [...providerNames];
@@ -138,6 +155,8 @@ function main(config, profileName) {
       // 无匹配节点时沿用 empty-fallback: REJECT，不混入普通倍率节点。
       filter: lowRate
     },
+    jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
+    jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
     automatic(names[1], 'url-test', automaticNodes, info),
     automatic(names[3], 'fallback', automaticNodes, info),
     {
