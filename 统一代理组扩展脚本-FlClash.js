@@ -139,8 +139,10 @@ function main(config, profileName) {
   if (providerNames.length) manual.use = [...providerNames];
   const ai = {
     name: names[5], type: 'select',
-    proxies: [names[0], names[2], names[6], jpSgName, lowRateJpSgName, names[1], names[3], ...nodeNames, 'DIRECT'],
-    'exclude-filter': info
+    // AI 组仅允许手动选具体节点，不引用其他组或直连。
+    proxies: [...nodeNames],
+    'exclude-filter': info,
+    'empty-fallback': 'REJECT'
   };
   if (providerNames.length) ai.use = [...providerNames];
   config.proxies = nodes;
