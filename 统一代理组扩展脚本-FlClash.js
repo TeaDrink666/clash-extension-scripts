@@ -1,9 +1,10 @@
-// FlClash 版本：各机场统一为九个代理组。
+// FlClash 版本：各机场统一为七个代理组。
 // 脚本默认启用 IPv6 和 DNS AAAA 解析，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
   const jpSgName = '优选自动-JP&SG';
   const lowRateJpSgName = '低倍率优选自动-JP&SG';
-  const names = ['手动选择', '自动选择', '优选自动', '故障转移', '优选均衡', 'AI', '低倍率优选自动', jpSgName, lowRateJpSgName];
+  const names = ['手动选择', '自动选择', '优选自动', 'AI', '低倍率优选自动', jpSgName, lowRateJpSgName];
+  const [manualName, automaticName, preferredName, aiName, lowRateName] = names;
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
@@ -51,7 +52,7 @@ function main(config, profileName) {
   const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
   const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
   if (!nonRegionalNodes.length && !providerNames.length) {
-    throw new Error('没有非港澳台节点，无法创建优选自动和优选均衡组。');
+    throw new Error('没有非港澳台节点，无法创建优选自动组。');
   }
   // 链式节点的拨号依赖必须仍然存在。仅将原组中唯一且确定的出口展开，
   // 多出口组不擅自改选，也不映射到包含当前节点的统一组，以免产生循环。
@@ -132,13 +133,13 @@ function main(config, profileName) {
     };
   }
   const manual = {
-    name: names[0], type: 'select',
-    proxies: [names[2], names[6], jpSgName, lowRateJpSgName, names[1], names[3], names[4], ...nodeNames, 'DIRECT'],
+    name: manualName, type: 'select',
+    proxies: [preferredName, lowRateName, jpSgName, lowRateJpSgName, automaticName, ...nodeNames, 'DIRECT'],
     'exclude-filter': info
   };
   if (providerNames.length) manual.use = [...providerNames];
   const ai = {
-    name: names[5], type: 'select',
+    name: aiName, type: 'select',
     // AI 组仅允许手动选具体节点，不引用其他组或直连。
     proxies: [...nodeNames],
     'exclude-filter': info,
@@ -148,9 +149,9 @@ function main(config, profileName) {
   config.proxies = nodes;
   config['proxy-groups'] = [
     manual,
-    automatic(names[2], 'url-test', nonRegionalNodes, [info, region].join('|')),
+    automatic(preferredName, 'url-test', nonRegionalNodes, [info, region].join('|')),
     {
-      ...automatic(names[6], 'url-test',
+      ...automatic(lowRateName, 'url-test',
         lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
         [info, region].join('|')),
       // 显式节点已在 JS 中筛选；filter 负责筛选通过 use 引入的集合节点。
@@ -159,12 +160,7 @@ function main(config, profileName) {
     },
     jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
     jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
-    automatic(names[1], 'url-test', automaticNodes, info),
-    automatic(names[3], 'fallback', automaticNodes, info),
-    {
-      ...automatic(names[4], 'load-balance', nonRegionalNodes, [info, region].join('|')),
-      strategy: 'consistent-hashing'
-    },
+    automatic(automaticName, 'url-test', automaticNodes, info),
     ai
   ];
   // 国内及局域网直连，其余交给手动选择。
