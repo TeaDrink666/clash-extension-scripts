@@ -179,15 +179,63 @@ function main(config, profileName) {
     ...(config.profile || {}),
     'store-selected': true
   };
-  // 保留机场原有 nameserver / fallback，并关闭 DNS 遵循规则，
-  // 避免 DNS 查询依赖当前代理节点。客户端覆写可能改变最终生效值。
-  config.dns = {
-    ...(config.dns || {}),
+  // 对齐 Clash Verge Rev v2.5.10 的应用内 DNS 覆写默认模板。
+  const cvrDnsDefaults = {
     enable: true,
+    listen: ':53',
     'enhanced-mode': 'fake-ip',
-    ipv6: true,
+    'fake-ip-range': '198.18.0.1/16',
+    'fake-ip-range6': 'fdfe:dcba:9876::1/64',
+    'fake-ip-filter-mode': 'blacklist',
+    'prefer-h3': false,
     'respect-rules': false,
+    'use-hosts': false,
+    'use-system-hosts': false,
+    ipv6: true,
+    'fake-ip-filter': [
+      '*.lan',
+      '*.local',
+      '*.arpa',
+      'time.*.com',
+      'ntp.*.com',
+      'time.*.com',
+      '+.market.xiaomi.com',
+      'localhost.ptlogin2.qq.com',
+      '*.msftncsi.com',
+      'www.msftconnecttest.com',
+    ],
+    'default-nameserver': [
+      'system',
+      '223.6.6.6',
+      '8.8.8.8',
+      '2400:3200::1',
+      '2001:4860:4860::8888',
+    ],
+    nameserver: [
+      '8.8.8.8',
+      'https://doh.pub/dns-query',
+      'https://dns.alidns.com/dns-query',
+    ],
+    fallback: [],
+    'nameserver-policy': {},
+    'proxy-server-nameserver': [],
+    'direct-nameserver': [],
+    'direct-nameserver-follow-policy': false,
+    'fallback-filter': {
+      geoip: true,
+      'geoip-code': 'CN',
+      ipcidr: ['240.0.0.0/4', '0.0.0.0/32'],
+      domain: ['+.google.com', '+.facebook.com', '+.youtube.com'],
+    },
   };
+  // CVR 只覆写开启的布尔项和非空字段；关闭或留空的项保留订阅原值。
+  const cvrDnsOverrides = Object.fromEntries(Object.entries(cvrDnsDefaults).filter(([, value]) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (Array.isArray(value)) return value.length > 0;
+    return value != null && (typeof value !== 'object' || Object.keys(value).length > 0);
+  }));
+  config.dns = { ...(config.dns || {}), ...cvrDnsOverrides };
   config.mode = 'rule';
   // 机场额外规则：原来的“一分机场”统一映射为“手动选择”。
   // 下列规则优先于后面的国内/局域网默认规则，按从上到下的顺序匹配。
