@@ -1,4 +1,4 @@
-// FlClash 版本：各机场统一为七个代理组。
+// FlClash / Bettbox 版本：各机场统一为七个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
   const jpSgName = '优选自动-JP&SG';
@@ -165,7 +165,7 @@ function main(config, profileName) {
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。
-  // Mihomo 默认设置：请同时检查 FlClash 的对应选项及覆写设置。
+  // Mihomo 默认设置：请检查客户端对应的选项及覆写设置。
   // TCP 并发和统一延迟用于改善连接与测速的可比性。
   config['tcp-concurrent'] = true;
   config['unified-delay'] = true;
