@@ -1,5 +1,5 @@
 // FlClash 版本：各机场统一为七个代理组。
-// 脚本默认启用 IPv6 和 DNS AAAA 解析，客户端覆写可能改变最终生效值。
+// 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
   const jpSgName = '优选自动-JP&SG';
   const lowRateJpSgName = '低倍率优选自动-JP&SG';
@@ -184,6 +184,7 @@ function main(config, profileName) {
   config.dns = {
     ...(config.dns || {}),
     enable: true,
+    'enhanced-mode': 'fake-ip',
     ipv6: true,
     'respect-rules': false,
   };
