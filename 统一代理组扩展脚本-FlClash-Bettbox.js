@@ -13,9 +13,9 @@ function main(config, profileName) {
   ].join('|');
   const info = '剩余|剩餘|流量|到期|有效期|套餐|重置|官网|官網|订阅|訂閱';
   const infoRE = new RegExp(info);
-  // 低倍率按名称中的标记识别：0.1倍率、0.01倍率等，要求大于 0 且小于 1。
+  // 低倍率按名称中的标记识别：0.1倍率、0.1x、0.1X、0.1× 等，要求大于 0 且小于 1。
   // 未标倍率、1倍率及更高倍率不加入；这里只识别标记，不查询机场计费。
-  const lowRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*倍率';
+  const lowRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
   const lowRateRE = new RegExp(lowRate);
   const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
   const jpSgRE = new RegExp(jpSg, 'i');
