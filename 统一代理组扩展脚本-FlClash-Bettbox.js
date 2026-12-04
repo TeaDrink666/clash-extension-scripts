@@ -151,6 +151,7 @@ function main(config, profileName) {
   config.proxies = nodes;
   config['proxy-groups'] = [
     manual,
+    ai,
     automatic(preferredName, 'url-test', nonRegionalNodes, [info, region].join('|')),
     jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
     {
@@ -162,8 +163,7 @@ function main(config, profileName) {
       filter: lowRate
     },
     jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
-    gemini,
-    ai
+    gemini
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。
