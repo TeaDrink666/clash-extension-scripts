@@ -1,10 +1,9 @@
 // Clash Verge Rev 版本：各机场统一为七个代理组。
 // IPv6、DNS、统一延迟和运行模式由 CVR 设置页管理。
 function main(config, profileName) {
-  const jpSgName = '优选自动-JP&SG';
-  const lowRateJpSgName = '低倍率优选自动-JP&SG';
-  const names = ['手动选择', '自动选择', '优选自动', 'AI', '低倍率优选自动', jpSgName, lowRateJpSgName];
-  const [manualName, automaticName, preferredName, aiName, lowRateName] = names;
+  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI'];
+  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName] = names;
+  const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
@@ -46,8 +45,7 @@ function main(config, profileName) {
   if (!nodeNames.length && !providerNames.length) {
     throw new Error('没有节点或代理集合，请确认脚本执行顺序。');
   }
-  const automaticNodes = nodeNames;
-  const nonRegionalNodes = automaticNodes.filter(n => !regionRE.test(n));
+  const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
   const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
   const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
@@ -134,22 +132,27 @@ function main(config, profileName) {
   }
   const manual = {
     name: manualName, type: 'select',
-    proxies: [preferredName, lowRateName, jpSgName, lowRateJpSgName, automaticName, ...nodeNames, 'DIRECT'],
+    proxies: [...preferredGroups, ...nodeNames, 'DIRECT'],
     'exclude-filter': info
   };
   if (providerNames.length) manual.use = [...providerNames];
-  const ai = {
-    name: aiName, type: 'select',
-    // AI 组仅允许手动选具体节点，不引用其他组或直连。
+  const gemini = {
+    name: geminiName, type: 'select',
+    // Gemini 组仅允许手动选具体节点，不引用其他组或直连。
     proxies: [...nodeNames],
     'exclude-filter': info,
     'empty-fallback': 'REJECT'
   };
-  if (providerNames.length) ai.use = [...providerNames];
+  if (providerNames.length) gemini.use = [...providerNames];
+  const ai = {
+    name: aiName, type: 'select',
+    proxies: [...preferredGroups, geminiName]
+  };
   config.proxies = nodes;
   config['proxy-groups'] = [
     manual,
     automatic(preferredName, 'url-test', nonRegionalNodes, [info, region].join('|')),
+    jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
     {
       ...automatic(lowRateName, 'url-test',
         lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
@@ -158,9 +161,8 @@ function main(config, profileName) {
       // 无匹配节点时沿用 empty-fallback: REJECT，不混入普通倍率节点。
       filter: lowRate
     },
-    jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
     jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
-    automatic(automaticName, 'url-test', automaticNodes, info),
+    gemini,
     ai
   ];
   // 国内及局域网直连，其余交给手动选择。
@@ -180,57 +182,65 @@ function main(config, profileName) {
   // DIRECT = 直连；手动选择 = 跟随该组当前选择的节点或子组。
   // DOMAIN = 仅匹配这个完整域名；DOMAIN-SUFFIX = 匹配域名及其子域名。
   const customPrependRules = [
+    // ChatGPT / OpenAI：主站、API、鉴权、静态资源和文件域名。
+    'DOMAIN-SUFFIX,chatgpt.com,AI',
+    'DOMAIN-SUFFIX,openai.com,AI',
+    'DOMAIN-SUFFIX,oaistatic.com,AI',
+    'DOMAIN-SUFFIX,oaiusercontent.com,AI',
+    'DOMAIN-SUFFIX,oaistatsig.com,AI',
+    'DOMAIN,cdn.openaimerge.com,AI',
+
     // Gemini 主站、静态资源和带 gemini 字样的网页后端统一按关键词匹配。
-    'DOMAIN-KEYWORD,gemini,AI',
+    'DOMAIN-KEYWORD,gemini,Gemini',
     // Google 账号鉴权与风控端点。账号域名也供其他 Google 服务登录使用。
-    'DOMAIN,accounts.google.com,AI',
-    'DOMAIN,oauth2.googleapis.com,AI',
-    'DOMAIN,jnn-pa.googleapis.com,AI',
+    'DOMAIN,accounts.google.com,Gemini',
+    'DOMAIN,oauth2.googleapis.com,Gemini',
+    'DOMAIN,jnn-pa.googleapis.com,Gemini',
 
     // 不含 gemini 字样的 Gemini 与 AI Studio 相关端点。
-    'DOMAIN,robinfrontend-pa.googleapis.com,AI',
-    'DOMAIN,proactivebackend-pa.googleapis.com,AI',
-    'DOMAIN,geller-pa.googleapis.com,AI',
-    'DOMAIN,bard.google.com,AI',
-    'DOMAIN,makersuite.google.com,AI',
-    'DOMAIN-SUFFIX,deepmind.com,AI',
-    'DOMAIN-SUFFIX,deepmind.google,AI',
+    'DOMAIN,robinfrontend-pa.googleapis.com,Gemini',
+    'DOMAIN,proactivebackend-pa.googleapis.com,Gemini',
+    'DOMAIN,geller-pa.googleapis.com,Gemini',
+    'DOMAIN,bard.google.com,Gemini',
+    'DOMAIN,makersuite.google.com,Gemini',
+    'DOMAIN-SUFFIX,deepmind.com,Gemini',
+    'DOMAIN-SUFFIX,deepmind.google,Gemini',
 
     // Gemini Canvas 的实时请求，以及 Google 防火墙清单中的辅助端点。
-    'DOMAIN,signaler-pa.clients6.google.com,AI',
-    'DOMAIN,waa-pa.clients6.google.com,AI',
-    'DOMAIN-SUFFIX,aistudio.google.com,AI',
-    'DOMAIN-SUFFIX,ai.google.dev,AI',
+    'DOMAIN,signaler-pa.clients6.google.com,Gemini',
+    'DOMAIN,waa-pa.clients6.google.com,Gemini',
+    'DOMAIN-SUFFIX,aistudio.google.com,Gemini',
+    'DOMAIN-SUFFIX,ai.google.dev,Gemini',
     // AI Studio 短域名及网页后端。
-    'DOMAIN,ai.studio,AI',
-    'DOMAIN,alkalicore-pa.clients6.google.com,AI',
-    'DOMAIN,alkalimakersuite-pa.clients6.google.com,AI',
-    'DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com,AI',
+    'DOMAIN,ai.studio,Gemini',
+    'DOMAIN,alkalicore-pa.clients6.google.com,Gemini',
+    'DOMAIN,alkalimakersuite-pa.clients6.google.com,Gemini',
+    'DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com,Gemini',
 
     // Gemini 在 Gmail、Docs、Drive 等 Workspace 产品中的侧栏后端。
-    'DOMAIN,appsgenaiserver-pa.clients.google.com,AI',
-    'DOMAIN,appsgenaiserver-pa.clients6.google.com,AI',
-    'DOMAIN,appsgenaiserver-pa.googleapis.com,AI',
+    'DOMAIN,appsgenaiserver-pa.clients.google.com,Gemini',
+    'DOMAIN,appsgenaiserver-pa.clients6.google.com,Gemini',
+    'DOMAIN,appsgenaiserver-pa.googleapis.com,Gemini',
 
     // Gemini 页面可调用的 Google 共用站点和 API。
     // play.google.com 的网页与日志共用主机名，因此一起分流。
-    'DOMAIN,play.google.com,AI',
-    'DOMAIN,ogs.google.com,AI',
-    'DOMAIN,apis.google.com,AI',
-    'DOMAIN,myaccount.google.com,AI',
-    'DOMAIN-SUFFIX,clients6.google.com,AI',
+    'DOMAIN,play.google.com,Gemini',
+    'DOMAIN,ogs.google.com,Gemini',
+    'DOMAIN,apis.google.com,Gemini',
+    'DOMAIN,myaccount.google.com,Gemini',
+    'DOMAIN-SUFFIX,clients6.google.com,Gemini',
 
     // Gemini Code Assist IDE 的主 API。
-    'DOMAIN,cloudaicompanion.googleapis.com,AI',
+    'DOMAIN,cloudaicompanion.googleapis.com,Gemini',
 
-    // Google Antigravity 与相关 AI API：独立匹配，避免接管整个 googleapis.com。
-    // 这些请求统一使用 AI 组；分流正确不代表账号资格或出口地区一定可用。
+    // Google Antigravity 使用 AI 组，Gemini API 使用 Gemini 组。
+    // Google API 单独匹配，避免接管整个 googleapis.com。
     'DOMAIN-SUFFIX,antigravity.google,AI',
     'DOMAIN,daily-cloudcode-pa.googleapis.com,AI',
     'DOMAIN,cloudcode-pa.googleapis.com,AI',
     'DOMAIN,aicode.googleapis.com,AI',
     'DOMAIN,businessaicode.googleapis.com,AI',
-    'DOMAIN,generativelanguage.googleapis.com,AI',
+    'DOMAIN,generativelanguage.googleapis.com,Gemini',
 
     // Grok：网页及 x.ai 域名（含其 API 子域名）。
     'DOMAIN-SUFFIX,grok.com,AI',
