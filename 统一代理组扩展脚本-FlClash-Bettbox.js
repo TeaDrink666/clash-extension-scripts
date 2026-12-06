@@ -1,8 +1,8 @@
-// FlClash / Bettbox 版本：各机场统一为七个代理组。
+// FlClash / Bettbox 版本：各机场统一为八个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI'];
-  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName] = names;
+  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', '剔除节点'];
+  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, excludedName] = names;
   const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
@@ -23,14 +23,23 @@ function main(config, profileName) {
   const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
-  const nodes = (config.proxies || []).filter(p =>
-    p && typeof p.name === 'string' && !infoRE.test(p.name)
-  );
+  const seenExcludedNames = new Set();
+  const namedNodes = (config.proxies || []).filter(p => {
+    if (!p || typeof p.name !== 'string') return false;
+    // 名称相同的机场提示只显示一次，不让重复提示阻塞正常节点。
+    if (!infoRE.test(p.name)) return true;
+    if (seenExcludedNames.has(p.name)) return false;
+    seenExcludedNames.add(p.name);
+    return true;
+  });
+  const nodes = namedNodes.filter(p => !infoRE.test(p.name));
+  const excludedNodes = namedNodes.filter(p => infoRE.test(p.name));
   const nodeNames = nodes.map(p => p.name);
-  if (new Set(nodeNames).size !== nodeNames.length) {
+  const allNodeNames = namedNodes.map(p => p.name);
+  if (new Set(allNodeNames).size !== allNodeNames.length) {
     throw new Error('节点名称重复，请先为重复节点改名。');
   }
-  if (nodeNames.some(n => names.includes(n))) {
+  if (allNodeNames.some(n => names.includes(n))) {
     throw new Error('节点名称与统一代理组同名，请先重命名该节点。');
   }
   const providers = config['proxy-providers'] || {};
@@ -79,7 +88,7 @@ function main(config, profileName) {
     if (target === 'DIRECT') delete item['dialer-proxy'];
     else item['dialer-proxy'] = target;
   }
-  for (const node of nodes) normalizeDialer(node);
+  for (const node of namedNodes) normalizeDialer(node);
   const nodesByName = new Map(nodes.map(node => [node.name, node]));
   const completed = new Set();
   function checkChain(name, visiting = new Set()) {
@@ -148,7 +157,16 @@ function main(config, profileName) {
     name: aiName, type: 'select',
     proxies: [...preferredGroups, geminiName]
   };
-  config.proxies = nodes;
+  // 保留被名称规则剔除的节点，以便查看；不让正常分组或分流规则引用此组。
+  const excluded = {
+    name: excludedName, type: 'select',
+    proxies: excludedNodes.map(p => p.name),
+    filter: info,
+    'empty-fallback': 'REJECT'
+  };
+  if (providerNames.length) excluded.use = [...providerNames];
+  else if (!excluded.proxies.length) excluded.proxies = ['REJECT'];
+  config.proxies = namedNodes;
   config['proxy-groups'] = [
     manual,
     ai,
@@ -163,7 +181,8 @@ function main(config, profileName) {
       filter: lowRate
     },
     jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
-    gemini
+    gemini,
+    excluded
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。
