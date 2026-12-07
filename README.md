@@ -8,7 +8,7 @@
 
 将对应脚本的完整内容复制到客户端的 JavaScript 扩展脚本编辑器，保存并重新加载配置。
 
-显示顺序：手动选择、AI、优选自动、优选自动-JP&SG、低倍率优选自动、低倍率优选自动-JP&SG、Gemini、剔除节点。优选组排除港澳台节点。Gemini 只手选具体节点；AI 只手选四个优选组或 Gemini，不直接列出节点。
+显示顺序：手动选择、AI、优选自动、优选自动-JP&SG、低倍率优选自动、低倍率优选自动-JP&SG、Gemini、剔除节点。优选组排除港澳台节点。Gemini 可以手选具体节点或跟随 AI；AI 只列出四个优选组。
 
 「剔除节点」列出被剩余流量、到期、订阅等名称关键词筛掉的条目，也包含代理集合中的匹配条目。这个组不参与分流，也不会被其他组引用。仅因地区或倍率不符合而没进某个优选组的节点，不属于这里。
 
@@ -31,6 +31,6 @@ Gemini、AI Studio 的相关端点及 Google 账号鉴权请求走「Gemini」�
 
 这些域名为 Google 产品共用。Play 网页及发往 `play.google.com` 的 App 请求一并走「Gemini」。Google 搜索、YouTube、Drive 的常用域名及 `dl.google.com`、`*.gvt1.com` 等 Play 下载域名继续按通用规则分流。
 
-ChatGPT / OpenAI、Claude、Grok、Perplexity、NotebookLM 和 Antigravity 走「AI」。如果在「AI」选择「Gemini」，这些服务会跟随 Gemini 组选定的节点。
+Antigravity 官网及专用 API 走「Gemini」；共用的 `play.googleapis.com` 分流不变。ChatGPT / OpenAI、Claude、Grok、Perplexity 和 NotebookLM 走「AI」。如果在「Gemini」选择「AI」，Gemini 和 Antigravity 会跟随 AI 当前选的优选组。
 
 遇到出口 IP 不一致时，更新脚本后在「Gemini」组直接选择一个具体的非港澳台节点，再关闭旧连接并重新打开 Gemini。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。

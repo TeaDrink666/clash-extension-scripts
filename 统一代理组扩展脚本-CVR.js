@@ -147,15 +147,15 @@ function main(config, profileName) {
   if (providerNames.length) manual.use = [...providerNames];
   const gemini = {
     name: geminiName, type: 'select',
-    // Gemini 组仅允许手动选具体节点，不引用其他组或直连。
-    proxies: [...nodeNames],
+    // 保留手选节点，并允许跟随 AI 组；AI 不反向引用 Gemini。
+    proxies: [...nodeNames, aiName],
     'exclude-filter': info,
     'empty-fallback': 'REJECT'
   };
   if (providerNames.length) gemini.use = [...providerNames];
   const ai = {
     name: aiName, type: 'select',
-    proxies: [...preferredGroups, geminiName]
+    proxies: [...preferredGroups]
   };
   // 保留被名称规则剔除的节点，以便查看；不让正常分组或分流规则引用此组。
   const excluded = {
@@ -252,13 +252,13 @@ function main(config, profileName) {
     // Gemini Code Assist IDE 的主 API。
     'DOMAIN,cloudaicompanion.googleapis.com,Gemini',
 
-    // Google Antigravity 使用 AI 组，Gemini API 使用 Gemini 组。
+    // Google Antigravity 专用域名和 Gemini API 使用 Gemini 组。
     // Google API 单独匹配，避免接管整个 googleapis.com。
-    'DOMAIN-SUFFIX,antigravity.google,AI',
-    'DOMAIN,daily-cloudcode-pa.googleapis.com,AI',
-    'DOMAIN,cloudcode-pa.googleapis.com,AI',
-    'DOMAIN,aicode.googleapis.com,AI',
-    'DOMAIN,businessaicode.googleapis.com,AI',
+    'DOMAIN-SUFFIX,antigravity.google,Gemini',
+    'DOMAIN,daily-cloudcode-pa.googleapis.com,Gemini',
+    'DOMAIN,cloudcode-pa.googleapis.com,Gemini',
+    'DOMAIN,aicode.googleapis.com,Gemini',
+    'DOMAIN,businessaicode.googleapis.com,Gemini',
     'DOMAIN,generativelanguage.googleapis.com,Gemini',
 
     // Grok：网页及 x.ai 域名（含其 API 子域名）。
