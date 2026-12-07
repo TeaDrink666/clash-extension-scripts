@@ -31,8 +31,6 @@ Gemini、AI Studio 的相关端点及 Google 账号鉴权请求走「Gemini」�
 
 这些域名为 Google 产品共用。Play 网页及发往 `play.google.com` 的 App 请求一并走「Gemini」。Google 搜索、YouTube、Drive 的常用域名及 `dl.google.com`、`*.gvt1.com` 等 Play 下载域名继续按通用规则分流。
 
-Antigravity 官网及脚本列出的专用 API 走「Gemini」；Google 共用 API（如 `play.googleapis.com`）的原有分流不变。
-
-ChatGPT / OpenAI、Claude、Grok、Perplexity 和 NotebookLM 走「AI」。如果在「AI」选择「Gemini」，这些服务会跟随 Gemini 组选定的节点。
+ChatGPT / OpenAI、Claude、Grok、Perplexity、NotebookLM 和 Antigravity 走「AI」。如果在「AI」选择「Gemini」，这些服务会跟随 Gemini 组选定的节点。
 
 遇到出口 IP 不一致时，更新脚本后在「Gemini」组直接选择一个具体的非港澳台节点，再关闭旧连接并重新打开 Gemini。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。
