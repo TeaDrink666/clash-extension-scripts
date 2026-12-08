@@ -236,6 +236,7 @@ function main(config, profileName) {
       '8.8.8.8',
       'https://doh.pub/dns-query',
       'https://dns.alidns.com/dns-query',
+      'system',
     ],
     fallback: [],
     'nameserver-policy': {},
