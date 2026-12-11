@@ -88,7 +88,20 @@ function main(config, profileName) {
     if (target === 'DIRECT') delete item['dialer-proxy'];
     else item['dialer-proxy'] = target;
   }
-  for (const node of namedNodes) normalizeDialer(node);
+  // 只给尚未指定 IP 版本的域名节点设默认值；IP 字面量、显式设置和直连出口不变。
+  function preferIPv6ForDomainNode(node) {
+    if (node['ip-version'] != null || node.type === 'direct' ||
+        typeof node.server !== 'string' || typeof node.name !== 'string' ||
+        infoRE.test(node.name)) return;
+    const host = node.server.trim().replace(/\.$/, '');
+    if (/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)+$/i.test(host) && !/^[0-9.]+$/.test(host)) {
+      node['ip-version'] = 'ipv6-prefer';
+    }
+  }
+  for (const node of namedNodes) {
+    normalizeDialer(node);
+    preferIPv6ForDomainNode(node);
+  }
   const nodesByName = new Map(nodes.map(node => [node.name, node]));
   const completed = new Set();
   function checkChain(name, visiting = new Set()) {
@@ -108,7 +121,10 @@ function main(config, profileName) {
     const provider = providers[key];
     normalizeDialer(provider);
     if (Array.isArray(provider.payload)) {
-      for (const node of provider.payload) normalizeDialer(node);
+      for (const node of provider.payload) {
+        normalizeDialer(node);
+        preferIPv6ForDomainNode(node);
+      }
     }
     provider['health-check'] = {
       ...(provider['health-check'] || {}),
