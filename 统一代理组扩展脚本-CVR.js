@@ -1,9 +1,9 @@
 // Clash Verge Rev 版本：各机场统一为八个代理组。
 // IPv6、DNS、统一延迟和运行模式由 CVR 设置页管理。
 function main(config, profileName) {
-  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', '剔除节点'];
-  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, excludedName] = names;
-  const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
+  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', 'Gemini', 'AI', 'AI中转站', '剔除节点'];
+  const [manualName, preferredName, jpSgName, lowRateName, geminiName, aiName, relayName, excludedName] = names;
+  const preferredGroups = [preferredName, jpSgName, lowRateName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
@@ -19,8 +19,6 @@ function main(config, profileName) {
   const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
   const jpSgRE = new RegExp(jpSg, 'i');
   const jpSgFilter = '(?i:' + jpSg + ')';
-  // Mihomo 的集合过滤使用单个正则，两个前瞻确保地区和倍率同时匹配、顺序不限。
-  const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
   const seenExcludedNames = new Set();
@@ -57,7 +55,6 @@ function main(config, profileName) {
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
   const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
-  const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
   if (!nonRegionalNodes.length && !providerNames.length) {
     throw new Error('没有非港澳台节点，无法创建优选自动组。');
   }
@@ -147,8 +144,8 @@ function main(config, profileName) {
   if (providerNames.length) manual.use = [...providerNames];
   const gemini = {
     name: geminiName, type: 'select',
-    // 保留手选节点，并允许跟随 AI 组；AI 不反向引用 Gemini。
-    proxies: [...nodeNames, aiName],
+    // AI 放在首位，仍可手选节点；AI 不反向引用 Gemini。
+    proxies: [aiName, ...nodeNames],
     'exclude-filter': info,
     'empty-fallback': 'REJECT'
   };
@@ -156,6 +153,10 @@ function main(config, profileName) {
   const ai = {
     name: aiName, type: 'select',
     proxies: [...preferredGroups]
+  };
+  const relay = {
+    name: relayName, type: 'select',
+    proxies: [manualName, preferredName, aiName, 'DIRECT']
   };
   // 保留被名称规则剔除的节点，以便查看；不让正常分组或分流规则引用此组。
   const excluded = {
@@ -180,8 +181,8 @@ function main(config, profileName) {
       // 无匹配节点时沿用 empty-fallback: REJECT，不混入普通倍率节点。
       filter: lowRate
     },
-    jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
     gemini,
+    relay,
     excluded
   ];
   // 国内及局域网直连，其余交给手动选择。
@@ -276,17 +277,12 @@ function main(config, profileName) {
     // AI 比价网：priceai.cc 及其子域名直连。
     'DOMAIN-SUFFIX,priceai.cc,DIRECT',
 
-    // API 中转站：lyy.team、zyzy111.xyz 及其子域名直连。
-    'DOMAIN-SUFFIX,lyy.team,DIRECT',
-    'DOMAIN-SUFFIX,zyzy111.xyz,DIRECT',
+    // AI 中转站：统一通过 AI中转站组选择出口。
+    'DOMAIN-SUFFIX,lyy.team,AI中转站',
+    'DOMAIN-SUFFIX,zyzy111.xyz,AI中转站',
 
-    // API 中转站 umapis.com：sub 子域名单独走代理，其余域名直连。
-    // 特例必须放在通用 umapis.com 规则前，否则会被后者匹配为直连。
-    'DOMAIN,sub.umapis.com,手动选择',
-    'DOMAIN-SUFFIX,umapis.com,DIRECT',
-
-    // API 中转站 rtoc.cc：域名及其子域名直连。
-    'DOMAIN-SUFFIX,rtoc.cc,DIRECT',
+    'DOMAIN-SUFFIX,umapis.com,AI中转站',
+    'DOMAIN-SUFFIX,rtoc.cc,AI中转站',
 
     // 我的个人网站 bxr0ask.asia：域名及其子域名直连。
     'DOMAIN-SUFFIX,bxr0ask.asia,DIRECT',
