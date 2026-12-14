@@ -1,9 +1,9 @@
-// FlClash / Bettbox 版本：各机场统一为八个代理组。
+// FlClash / Bettbox 版本：各机场统一为九个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', 'Gemini', 'AI', 'AI中转站', '剔除节点'];
-  const [manualName, preferredName, jpSgName, lowRateName, geminiName, aiName, relayName, excludedName] = names;
-  const preferredGroups = [preferredName, jpSgName, lowRateName];
+  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', 'AI中转站', '剔除节点'];
+  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, relayName, excludedName] = names;
+  const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
@@ -19,6 +19,8 @@ function main(config, profileName) {
   const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
   const jpSgRE = new RegExp(jpSg, 'i');
   const jpSgFilter = '(?i:' + jpSg + ')';
+  // Mihomo 的集合过滤使用单个正则，两个前瞻确保地区和倍率同时匹配、顺序不限。
+  const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
   const seenExcludedNames = new Set();
@@ -55,6 +57,7 @@ function main(config, profileName) {
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
   const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
+  const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
   if (!nonRegionalNodes.length && !providerNames.length) {
     throw new Error('没有非港澳台节点，无法创建优选自动组。');
   }
@@ -197,6 +200,7 @@ function main(config, profileName) {
       // 无匹配节点时沿用 empty-fallback: REJECT，不混入普通倍率节点。
       filter: lowRate
     },
+    jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
     gemini,
     relay,
     excluded
