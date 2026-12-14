@@ -353,8 +353,8 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,perplexity.ai,AI',
     'DOMAIN-SUFFIX,notebooklm.google.com,AI',
 
-    // AI 比价网：priceai.cc 及其子域名直连。
-    'DOMAIN-SUFFIX,priceai.cc,DIRECT',
+    // AI 比价网：priceai.cc 及其子域名走 AI中转站。
+    'DOMAIN-SUFFIX,priceai.cc,AI中转站',
 
     // AI 中转站：统一通过 AI中转站组选择出口。
     'DOMAIN-SUFFIX,lyy.team,AI中转站',
