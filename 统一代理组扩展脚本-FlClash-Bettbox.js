@@ -1,8 +1,8 @@
-// FlClash / Bettbox 版本：各机场统一为九个代理组。
+// FlClash / Bettbox 版本：各机场统一为十个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', 'AI中转站', '剔除节点'];
-  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, relayName, excludedName] = names;
+  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', 'AI中转站', '剔除节点', '负载均衡'];
+  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, relayName, excludedName, loadBalanceName] = names;
   const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const region = [
@@ -164,7 +164,7 @@ function main(config, profileName) {
   }
   const manual = {
     name: manualName, type: 'select',
-    proxies: [...preferredGroups]
+    proxies: [...preferredGroups, loadBalanceName]
   };
   const gemini = {
     name: geminiName, type: 'select',
@@ -208,6 +208,13 @@ function main(config, profileName) {
       filter: lowRate
     },
     jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
+    {
+      ...automatic(loadBalanceName, 'load-balance',
+        lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
+        [info, region].join('|')),
+      filter: lowRate,
+      strategy: 'round-robin'
+    },
     gemini,
     relay,
     excluded
@@ -289,7 +296,7 @@ function main(config, profileName) {
   config.mode = 'rule';
   // 机场额外规则：原来的“一分机场”统一映射为“手动选择”。
   // 下列规则优先于后面的国内/局域网默认规则，按从上到下的顺序匹配。
-  // DIRECT = 直连；手动选择 = 跟随该组选中的优选子组。
+  // DIRECT = 直连；手动选择 = 跟随该组选中的子组。
   // DOMAIN = 仅匹配这个完整域名；DOMAIN-SUFFIX = 匹配域名及其子域名。
   const customPrependRules = [
     // ChatGPT / OpenAI：主站、API、鉴权、静态资源和文件域名。
