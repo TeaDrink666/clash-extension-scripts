@@ -55,8 +55,10 @@ function main(config, profileName) {
     throw new Error('没有节点或代理集合，请确认脚本执行顺序。');
   }
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
+  const preferredNodes = nonRegionalNodes.filter(n => !lowRateRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
   const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
+  const preferredJpSgNodes = jpSgNodes.filter(n => !lowRateRE.test(n));
   const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
   if (!nonRegionalNodes.length && !providerNames.length) {
     throw new Error('没有非港澳台节点，无法创建优选自动组。');
@@ -145,7 +147,10 @@ function main(config, profileName) {
     };
     if (providerNames.length) group.use = [...providerNames];
     if (type === 'url-test') {
-      group.tolerance = (name === preferredName || name === jpSgName) ? 25 : 50;
+      const isStandardPreferred = name === preferredName || name === jpSgName;
+      group.tolerance = isStandardPreferred ? 25 : 50;
+      // 对 use 引入的集合节点应用同一条低倍率排除规则。
+      if (isStandardPreferred) group['exclude-filter'] = [exclude, lowRate].join('|');
     }
     return group;
   }
@@ -192,8 +197,10 @@ function main(config, profileName) {
   config['proxy-groups'] = [
     manual,
     ai,
-    automatic(preferredName, 'url-test', nonRegionalNodes, [info, region].join('|')),
-    jpSgAutomatic(jpSgName, jpSgNodes, jpSgFilter),
+    automatic(preferredName, 'url-test',
+      preferredNodes.length || providerNames.length ? preferredNodes : ['REJECT'],
+      [info, region].join('|')),
+    jpSgAutomatic(jpSgName, preferredJpSgNodes, jpSgFilter),
     {
       ...automatic(lowRateName, 'url-test',
         lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
