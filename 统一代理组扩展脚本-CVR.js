@@ -132,7 +132,7 @@ function main(config, profileName) {
     if (providerNames.length) group.use = [...providerNames];
     if (type === 'url-test') {
       const isStandardPreferred = name === preferredName || name === jpSgName;
-      group.tolerance = isStandardPreferred ? 25 : 50;
+      group.tolerance = name === lowRateName ? 30 : 15;
       // 对 use 引入的集合节点应用同一条低倍率排除规则。
       if (isStandardPreferred) group['exclude-filter'] = [exclude, lowRate].join('|');
     }
