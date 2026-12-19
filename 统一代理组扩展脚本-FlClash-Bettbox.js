@@ -213,6 +213,7 @@ function main(config, profileName) {
         lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
         [info, region].join('|')),
       filter: lowRate,
+      timeout: 500,
       strategy: 'round-robin'
     },
     gemini,
