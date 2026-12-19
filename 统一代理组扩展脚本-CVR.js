@@ -128,7 +128,9 @@ function main(config, profileName) {
       'empty-fallback': 'REJECT'
     };
     if (providerNames.length) group.use = [...providerNames];
-    if (type === 'url-test') group.tolerance = 50;
+    if (type === 'url-test') {
+      group.tolerance = (name === preferredName || name === jpSgName) ? 25 : 50;
+    }
     return group;
   }
   function jpSgAutomatic(name, proxies, filter) {
