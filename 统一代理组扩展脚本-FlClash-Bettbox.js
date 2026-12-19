@@ -164,10 +164,8 @@ function main(config, profileName) {
   }
   const manual = {
     name: manualName, type: 'select',
-    proxies: [...preferredGroups, ...nodeNames, 'DIRECT'],
-    'exclude-filter': info
+    proxies: [...preferredGroups]
   };
-  if (providerNames.length) manual.use = [...providerNames];
   const gemini = {
     name: geminiName, type: 'select',
     // AI 放在首位，仍可手选节点；AI 不反向引用 Gemini。
@@ -291,7 +289,7 @@ function main(config, profileName) {
   config.mode = 'rule';
   // 机场额外规则：原来的“一分机场”统一映射为“手动选择”。
   // 下列规则优先于后面的国内/局域网默认规则，按从上到下的顺序匹配。
-  // DIRECT = 直连；手动选择 = 跟随该组当前选择的节点或子组。
+  // DIRECT = 直连；手动选择 = 跟随该组选中的优选子组。
   // DOMAIN = 仅匹配这个完整域名；DOMAIN-SUFFIX = 匹配域名及其子域名。
   const customPrependRules = [
     // ChatGPT / OpenAI：主站、API、鉴权、静态资源和文件域名。
