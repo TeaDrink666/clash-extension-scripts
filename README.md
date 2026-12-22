@@ -8,7 +8,7 @@
 
 将对应脚本的完整内容复制到客户端的 JavaScript 扩展脚本编辑器，保存并重新加载配置。
 
-显示顺序：手动选择、AI、Gemini、优选自动、低倍率优选自动、AI中转站、剔除节点。手动选择仅包含优选自动和低倍率优选自动，默认优选自动。
+显示顺序：手动选择、AI、Google、优选自动、低倍率优选自动、AI中转站、剔除节点。手动选择仅包含优选自动和低倍率优选自动，默认优选自动。
 
 「AI中转站」是手动选择组，只包含手动选择、优选自动、AI 和直连，不直接包含节点。`lyy.team`、`zyzy111.xyz`、`umapis.com`、`rtoc.cc`、`priceai.cc` 及其子域名均走此组。客户端可能保留已保存的选择。
 
@@ -22,14 +22,12 @@
 
 「优选自动」排除低倍率及港澳台节点，切换容差 15 ms；「低倍率优选自动」只纳入低倍率的非港澳台节点，切换容差 30 ms。没有匹配节点时不回退直连。
 
-## Gemini 与其他 AI 服务分流
+## Google 分流
 
-Gemini、AI Studio 的相关端点及 Google 账号鉴权请求走「Gemini」。Gemini 页面可能调用的 `play.google.com`、`ogs.google.com`、`apis.google.com`、`myaccount.google.com` 这四个域名也走「Gemini」，`clients6.google.com` 及其子域名同样适用。
+YouTube、Google Play／Chrome 的主要下载域名（`gvt1.com`、`dl.google.com`、`dl-ssl.google.com`），以及 `drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。
 
-这些域名为 Google 产品共用。Play 网页及发往 `play.google.com` 的 App 请求一并走「Gemini」。Google 搜索、YouTube、Drive 的常用域名及 `dl.google.com`、`*.gvt1.com` 等 Play 下载域名继续按通用规则分流。
+其余由 `GEOSITE,google` 覆盖的流量走「Google」，包括搜索、登录和 Play 商店浏览；Gemini、Antigravity、AI Studio 短域名、reCAPTCHA 和 `googleusercontent.com` 同样走「Google」。NotebookLM 保留「AI」，优先于 Google 兜底。需使用含 `google`、`youtube` 分类的 GeoSite 数据。
 
-Antigravity 官网及专用 API 走「Gemini」；共用的 `play.googleapis.com` 分流不变。ChatGPT / OpenAI、Claude、Grok、Perplexity 和 NotebookLM 走「AI」。「AI」使用 ChatGPT 主站测速，排除港澳台，不限制倍率。
+「Google」仍用 `https://gemini.google.com/` 自动测速，不限制地区或倍率。测速不等于验证各项服务可用；按域名分流也不能保证覆盖所有下载路径。
 
-「Gemini」以 `https://gemini.google.com/` 测速自动选点，纳入有效订阅节点和代理集合，不按地区或倍率筛选。主站测速不等于服务解锁。
-
-遇到出口 IP 不一致时，更新脚本后记下「Gemini」组当前选中的节点，关闭旧连接并重新打开 Gemini。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。
+排查出口时，先记下「Google」当前节点，关闭旧连接后重试。详见[版本说明](版本说明.md#google-分流排查)。

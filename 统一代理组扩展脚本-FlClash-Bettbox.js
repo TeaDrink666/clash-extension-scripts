@@ -1,11 +1,11 @@
 // FlClash / Bettbox 版本：各机场统一为七个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择','AI','Gemini','优选自动','低倍率优选自动','AI中转站','剔除节点'];
-  const [manualName, aiName, geminiName, preferredName, lowRateName, relayName, excludedName] = names;
+  const names = ['手动选择','AI','Google','优选自动','低倍率优选自动','AI中转站','剔除节点'];
+  const [manualName, aiName, googleName, preferredName, lowRateName, relayName, excludedName] = names;
   const preferredGroups = [preferredName, lowRateName];
   const url = 'https://www.gstatic.com/generate_204';
-  const geminiUrl = 'https://gemini.google.com/';
+  const googleTestUrl = 'https://gemini.google.com/';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
     '🇭🇰|🇲🇴|🇹🇼|(?i:hong[ _-]*kong|maca[ou]|taiwan|taipei)',
@@ -144,7 +144,7 @@ function main(config, profileName) {
     name: manualName, type: 'select',
     proxies: [...preferredGroups]
   };
-  const gemini = automatic(geminiName, nodeNames, info, geminiUrl);
+  const google = automatic(googleName, nodeNames, info, googleTestUrl);
   // AI 排除港澳台及机场提示，不按倍率筛选。
   const ai = automatic(aiName, nonRegionalNodes,
     [info, region].join('|'), 'https://chatgpt.com/');
@@ -165,7 +165,7 @@ function main(config, profileName) {
   config['proxy-groups'] = [
     manual,
     ai,
-    gemini,
+    google,
     automatic(preferredName, preferredNodes, [info, region].join('|')),
     {
       ...automatic(lowRateName, lowRateNodes, [info, region].join('|')),
@@ -263,58 +263,6 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,oaistatsig.com,AI',
     'DOMAIN,cdn.openaimerge.com,AI',
 
-    // Gemini 主站、静态资源和带 gemini 字样的网页后端统一按关键词匹配。
-    'DOMAIN-KEYWORD,gemini,Gemini',
-    // Google 账号鉴权与风控端点。账号域名也供其他 Google 服务登录使用。
-    'DOMAIN,accounts.google.com,Gemini',
-    'DOMAIN,oauth2.googleapis.com,Gemini',
-    'DOMAIN,jnn-pa.googleapis.com,Gemini',
-
-    // 不含 gemini 字样的 Gemini 与 AI Studio 相关端点。
-    'DOMAIN,robinfrontend-pa.googleapis.com,Gemini',
-    'DOMAIN,proactivebackend-pa.googleapis.com,Gemini',
-    'DOMAIN,geller-pa.googleapis.com,Gemini',
-    'DOMAIN,bard.google.com,Gemini',
-    'DOMAIN,makersuite.google.com,Gemini',
-    'DOMAIN-SUFFIX,deepmind.com,Gemini',
-    'DOMAIN-SUFFIX,deepmind.google,Gemini',
-
-    // Gemini Canvas 的实时请求，以及 Google 防火墙清单中的辅助端点。
-    'DOMAIN,signaler-pa.clients6.google.com,Gemini',
-    'DOMAIN,waa-pa.clients6.google.com,Gemini',
-    'DOMAIN-SUFFIX,aistudio.google.com,Gemini',
-    'DOMAIN-SUFFIX,ai.google.dev,Gemini',
-    // AI Studio 短域名及网页后端。
-    'DOMAIN,ai.studio,Gemini',
-    'DOMAIN,alkalicore-pa.clients6.google.com,Gemini',
-    'DOMAIN,alkalimakersuite-pa.clients6.google.com,Gemini',
-    'DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com,Gemini',
-
-    // Gemini 在 Gmail、Docs、Drive 等 Workspace 产品中的侧栏后端。
-    'DOMAIN,appsgenaiserver-pa.clients.google.com,Gemini',
-    'DOMAIN,appsgenaiserver-pa.clients6.google.com,Gemini',
-    'DOMAIN,appsgenaiserver-pa.googleapis.com,Gemini',
-
-    // Gemini 页面可调用的 Google 共用站点和 API。
-    // play.google.com 的网页与日志共用主机名，因此一起分流。
-    'DOMAIN,play.google.com,Gemini',
-    'DOMAIN,ogs.google.com,Gemini',
-    'DOMAIN,apis.google.com,Gemini',
-    'DOMAIN,myaccount.google.com,Gemini',
-    'DOMAIN-SUFFIX,clients6.google.com,Gemini',
-
-    // Gemini Code Assist IDE 的主 API。
-    'DOMAIN,cloudaicompanion.googleapis.com,Gemini',
-
-    // Google Antigravity 专用域名和 Gemini API 使用 Gemini 组。
-    // Google API 单独匹配，避免接管整个 googleapis.com。
-    'DOMAIN-SUFFIX,antigravity.google,Gemini',
-    'DOMAIN,daily-cloudcode-pa.googleapis.com,Gemini',
-    'DOMAIN,cloudcode-pa.googleapis.com,Gemini',
-    'DOMAIN,aicode.googleapis.com,Gemini',
-    'DOMAIN,businessaicode.googleapis.com,Gemini',
-    'DOMAIN,generativelanguage.googleapis.com,Gemini',
-
     // Grok：网页及 x.ai 域名（含其 API 子域名）。
     'DOMAIN-SUFFIX,grok.com,AI',
     'DOMAIN-SUFFIX,x.ai,AI',
@@ -326,6 +274,23 @@ function main(config, profileName) {
     // 其他 AI 服务：Perplexity 与 NotebookLM。
     'DOMAIN-SUFFIX,perplexity.ai,AI',
     'DOMAIN-SUFFIX,notebooklm.google.com,AI',
+
+    // Google 大流量例外：优先于 Google 兜底。Drive 主站的页面请求也走此组。
+    'GEOSITE,youtube,手动选择',
+    'DOMAIN-SUFFIX,gvt1.com,手动选择',
+    'DOMAIN,dl.google.com,手动选择',
+    'DOMAIN,dl-ssl.google.com,手动选择',
+    'DOMAIN-SUFFIX,drive.google.com,手动选择',
+    'DOMAIN-SUFFIX,drive.usercontent.google.com,手动选择',
+
+    // Google 其他服务；显式保留短域名和 Gemini 图片、附件域名。
+    'DOMAIN-KEYWORD,gemini,Google',
+    'DOMAIN-SUFFIX,antigravity.google,Google',
+    'DOMAIN-SUFFIX,ai.studio,Google',
+    'DOMAIN-SUFFIX,googleusercontent.com,Google',
+    'DOMAIN-SUFFIX,recaptcha.net,Google',
+    'DOMAIN-SUFFIX,recaptcha.com,Google',
+    'GEOSITE,google,Google',
 
     // AI 比价网：priceai.cc 及其子域名走 AI中转站。
     'DOMAIN-SUFFIX,priceai.cc,AI中转站',
