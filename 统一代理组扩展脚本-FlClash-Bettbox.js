@@ -284,6 +284,8 @@ function main(config, profileName) {
     // Google 大流量例外：优先于 Google 兜底。Drive 主站的页面请求也走此组。
     'GEOSITE,youtube,手动选择',
     'DOMAIN-SUFFIX,gvt1.com,手动选择',
+    'DOMAIN-SUFFIX,gvt1-cn.com,手动选择',
+    'DOMAIN-SUFFIX,xn--ngstr-lra8j.com,手动选择',
     'DOMAIN,dl.google.com,手动选择',
     'DOMAIN,dl-ssl.google.com,手动选择',
     'DOMAIN-SUFFIX,drive.google.com,手动选择',

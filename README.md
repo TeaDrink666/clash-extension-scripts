@@ -26,7 +26,7 @@ GitHub 相关流量直接走「优选自动」，不跟随「手动选择」的�
 
 ## Google 分流
 
-YouTube、Google Play／Chrome 的主要下载域名（`gvt1.com`、`dl.google.com`、`dl-ssl.google.com`），以及 `drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。
+YouTube、Google Play／Chrome 的主要下载域名（`gvt1.com`、`gvt1-cn.com`、`xn--ngstr-lra8j.com`、`dl.google.com`、`dl-ssl.google.com`），以及 `drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。
 
 其余由 `GEOSITE,google` 覆盖的流量走「Google」，包括搜索、登录和 Play 商店浏览；Gemini、Antigravity、AI Studio 短域名、reCAPTCHA 和 `googleusercontent.com` 同样走「Google」。NotebookLM 保留「AI」，优先于 Google 兜底。需使用含 `google`、`youtube` 分类的 GeoSite 数据。
 
