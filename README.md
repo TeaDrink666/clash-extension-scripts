@@ -22,6 +22,8 @@
 
 「优选自动」排除低倍率及港澳台节点，切换容差 15 ms；「低倍率优选自动」只纳入低倍率的非港澳台节点，切换容差 30 ms。没有匹配节点时不回退直连。
 
+GitHub 主站、API、Raw、Release、Pages、容器仓库和 Copilot 专用域名直接走「优选自动」，不跟随「手动选择」的低倍率选项。使用明确域名规则，避免将 npm 等其他服务一并改组。
+
 ## Google 分流
 
 YouTube、Google Play／Chrome 的主要下载域名（`gvt1.com`、`dl.google.com`、`dl-ssl.google.com`），以及 `drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。
