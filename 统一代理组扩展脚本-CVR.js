@@ -1,10 +1,11 @@
-// Clash Verge Rev 版本：各机场统一为十个代理组。
+// Clash Verge Rev 版本：各机场统一为八个代理组。
 // IPv6、DNS、统一延迟和运行模式由 CVR 设置页管理。
 function main(config, profileName) {
-  const names = ['手动选择', '优选自动', '优选自动-JP&SG', '低倍率优选自动', '低倍率优选自动-JP&SG', 'Gemini', 'AI', 'AI中转站', '剔除节点', '负载均衡'];
-  const [manualName, preferredName, jpSgName, lowRateName, lowRateJpSgName, geminiName, aiName, relayName, excludedName, loadBalanceName] = names;
-  const preferredGroups = [preferredName, jpSgName, lowRateName, lowRateJpSgName];
+  const names = ['手动选择','AI','Gemini','优选自动','低倍率优选自动','AI中转站','剔除节点','Gemini 自动'];
+  const [manualName, aiName, geminiName, preferredName, lowRateName, relayName, excludedName, geminiAutoName] = names;
+  const preferredGroups = [preferredName, lowRateName];
   const url = 'https://www.gstatic.com/generate_204';
+  const geminiUrl = 'https://gemini.google.com/';
   const region = [
     '香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北',
     '🇭🇰|🇲🇴|🇹🇼|(?i:hong[ _-]*kong|maca[ou]|taiwan|taipei)',
@@ -16,11 +17,6 @@ function main(config, profileName) {
   // 未标倍率、1倍率及更高倍率不加入；这里只识别标记，不查询机场计费。
   const lowRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
   const lowRateRE = new RegExp(lowRate);
-  const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
-  const jpSgRE = new RegExp(jpSg, 'i');
-  const jpSgFilter = '(?i:' + jpSg + ')';
-  // Mihomo 的集合过滤使用单个正则，两个前瞻确保地区和倍率同时匹配、顺序不限。
-  const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
   const seenExcludedNames = new Set();
@@ -57,12 +53,6 @@ function main(config, profileName) {
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
   const preferredNodes = nonRegionalNodes.filter(n => !lowRateRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
-  const jpSgNodes = nonRegionalNodes.filter(n => jpSgRE.test(n));
-  const preferredJpSgNodes = jpSgNodes.filter(n => !lowRateRE.test(n));
-  const lowRateJpSgNodes = jpSgNodes.filter(n => lowRateRE.test(n));
-  if (!nonRegionalNodes.length && !providerNames.length) {
-    throw new Error('没有非港澳台节点，无法创建优选自动组。');
-  }
   // 链式节点的拨号依赖必须仍然存在。仅将原组中唯一且确定的出口展开，
   // 多出口组不擅自改选，也不映射到包含当前节点的统一组，以免产生循环。
   const originalGroups = new Map(
@@ -122,45 +112,33 @@ function main(config, profileName) {
       provider.proxy = 'DIRECT';
     }
   }
-  function automatic(name, type, proxies, exclude, testUrl = url) {
+  function automatic(name, proxies, exclude, testUrl = url) {
     const group = {
-      name, type, proxies: [...proxies], url: testUrl,
+      name, type: 'url-test', proxies: proxies.length || providerNames.length ? [...proxies] : ['REJECT'], url: testUrl,
       interval: 300, lazy: false, 'exclude-filter': exclude,
       // 正常有节点时不影响选择；集合更新后若意外变空，拒绝请求而不自动直连。
       'empty-fallback': 'REJECT'
     };
     if (providerNames.length) group.use = [...providerNames];
-    if (type === 'url-test') {
-      const isStandardPreferred = name === preferredName || name === jpSgName;
-      group.tolerance = isStandardPreferred || name === aiName ? 15 : 30;
-      // 对 use 引入的集合节点应用同一条低倍率排除规则。
-      if (isStandardPreferred) group['exclude-filter'] = [exclude, lowRate].join('|');
-    }
+    group.tolerance = name === lowRateName ? 30 : 15;
+    if (name === preferredName) group['exclude-filter'] = [exclude, lowRate].join('|');
     return group;
-  }
-  function jpSgAutomatic(name, proxies, filter) {
-    return {
-      ...automatic(name, 'url-test',
-        proxies.length || providerNames.length ? proxies : ['REJECT'],
-        [info, region].join('|')),
-      filter
-    };
   }
   const manual = {
     name: manualName, type: 'select',
-    proxies: [...preferredGroups, loadBalanceName]
+    proxies: [...preferredGroups]
   };
   const gemini = {
     name: geminiName, type: 'select',
-    // AI 放在首位，仍可手选节点；AI 不反向引用 Gemini。
-    proxies: [aiName, ...nodeNames],
-    url: 'https://gemini.google.com/',
+    // 保留 AI 首项；也可选 Gemini 自动或手选独立节点。
+    proxies: [aiName, geminiAutoName, ...nodeNames],
+    url: geminiUrl,
     'exclude-filter': info,
     'empty-fallback': 'REJECT'
   };
   if (providerNames.length) gemini.use = [...providerNames];
   // AI 排除港澳台及机场提示，不按倍率筛选。
-  const ai = automatic(aiName, 'url-test', nonRegionalNodes,
+  const ai = automatic(aiName, nonRegionalNodes,
     [info, region].join('|'), 'https://chatgpt.com/');
   const relay = {
     name: relayName, type: 'select',
@@ -179,30 +157,16 @@ function main(config, profileName) {
   config['proxy-groups'] = [
     manual,
     ai,
-    automatic(preferredName, 'url-test',
-      preferredNodes.length || providerNames.length ? preferredNodes : ['REJECT'],
-      [info, region].join('|')),
-    jpSgAutomatic(jpSgName, preferredJpSgNodes, jpSgFilter),
+    gemini,
+    automatic(preferredName, preferredNodes, [info, region].join('|')),
     {
-      ...automatic(lowRateName, 'url-test',
-        lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
-        [info, region].join('|')),
-      // 显式节点已在 JS 中筛选；filter 负责筛选通过 use 引入的集合节点。
-      // 无匹配节点时沿用 empty-fallback: REJECT，不混入普通倍率节点。
+      ...automatic(lowRateName, lowRateNodes, [info, region].join('|')),
+      // 通过 use 引入的节点也按倍率筛选。
       filter: lowRate
     },
-    jpSgAutomatic(lowRateJpSgName, lowRateJpSgNodes, lowRateJpSgFilter),
-    {
-      ...automatic(loadBalanceName, 'load-balance',
-        lowRateNodes.length || providerNames.length ? lowRateNodes : ['REJECT'],
-        [info, region].join('|')),
-      filter: lowRate,
-      timeout: 500,
-      strategy: 'round-robin'
-    },
-    gemini,
     relay,
-    excluded
+    excluded,
+    automatic(geminiAutoName, nodeNames, info, geminiUrl)
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。
