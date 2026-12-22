@@ -1,8 +1,8 @@
-// Clash Verge Rev 版本：各机场统一为八个代理组。
+// Clash Verge Rev 版本：各机场统一为七个代理组。
 // IPv6、DNS、统一延迟和运行模式由 CVR 设置页管理。
 function main(config, profileName) {
-  const names = ['手动选择','AI','Gemini','优选自动','低倍率优选自动','AI中转站','剔除节点','Gemini 自动'];
-  const [manualName, aiName, geminiName, preferredName, lowRateName, relayName, excludedName, geminiAutoName] = names;
+  const names = ['手动选择','AI','Gemini','优选自动','低倍率优选自动','AI中转站','剔除节点'];
+  const [manualName, aiName, geminiName, preferredName, lowRateName, relayName, excludedName] = names;
   const preferredGroups = [preferredName, lowRateName];
   const url = 'https://www.gstatic.com/generate_204';
   const geminiUrl = 'https://gemini.google.com/';
@@ -128,15 +128,7 @@ function main(config, profileName) {
     name: manualName, type: 'select',
     proxies: [...preferredGroups]
   };
-  const gemini = {
-    name: geminiName, type: 'select',
-    // 保留 AI 首项；也可选 Gemini 自动或手选独立节点。
-    proxies: [aiName, geminiAutoName, ...nodeNames],
-    url: geminiUrl,
-    'exclude-filter': info,
-    'empty-fallback': 'REJECT'
-  };
-  if (providerNames.length) gemini.use = [...providerNames];
+  const gemini = automatic(geminiName, nodeNames, info, geminiUrl);
   // AI 排除港澳台及机场提示，不按倍率筛选。
   const ai = automatic(aiName, nonRegionalNodes,
     [info, region].join('|'), 'https://chatgpt.com/');
@@ -165,8 +157,7 @@ function main(config, profileName) {
       filter: lowRate
     },
     relay,
-    excluded,
-    automatic(geminiAutoName, nodeNames, info, geminiUrl)
+    excluded
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。

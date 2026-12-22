@@ -8,7 +8,7 @@
 
 将对应脚本的完整内容复制到客户端的 JavaScript 扩展脚本编辑器，保存并重新加载配置。
 
-显示顺序：手动选择、AI、Gemini、优选自动、低倍率优选自动、AI中转站、剔除节点、Gemini 自动。手动选择仅包含优选自动和低倍率优选自动，默认优选自动。
+显示顺序：手动选择、AI、Gemini、优选自动、低倍率优选自动、AI中转站、剔除节点。手动选择仅包含优选自动和低倍率优选自动，默认优选自动。
 
 「AI中转站」是手动选择组，只包含手动选择、优选自动、AI 和直连，不直接包含节点。`lyy.team`、`zyzy111.xyz`、`umapis.com`、`rtoc.cc`、`priceai.cc` 及其子域名均走此组。客户端可能保留已保存的选择。
 
@@ -30,6 +30,6 @@ Gemini、AI Studio 的相关端点及 Google 账号鉴权请求走「Gemini」�
 
 Antigravity 官网及专用 API 走「Gemini」；共用的 `play.googleapis.com` 分流不变。ChatGPT / OpenAI、Claude、Grok、Perplexity 和 NotebookLM 走「AI」。「AI」使用 ChatGPT 主站测速，排除港澳台，不限制倍率。
 
-「Gemini」保留手动选择，候选为 AI、Gemini 自动和具体节点。选择「Gemini 自动」后，按 Gemini 主站测速自动选点，允许港澳台；选择「AI」则跟随 AI 组。主站测速不等于服务解锁。
+「Gemini」以 `https://gemini.google.com/` 测速自动选点，纳入有效订阅节点和代理集合，不按地区或倍率筛选。主站测速不等于服务解锁。
 
-遇到出口 IP 不一致时，更新脚本后在「Gemini」组直接选择一个具体的非港澳台节点，再关闭旧连接并重新打开 Gemini。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。
+遇到出口 IP 不一致时，更新脚本后记下「Gemini」组当前选中的节点，关闭旧连接并重新打开 Gemini。详细步骤见[版本说明中的 Gemini 分流排查](版本说明.md#gemini-分流排查)。
