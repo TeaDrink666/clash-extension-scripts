@@ -138,9 +138,9 @@ function main(config, profileName) {
       provider.proxy = 'DIRECT';
     }
   }
-  function automatic(name, type, proxies, exclude) {
+  function automatic(name, type, proxies, exclude, testUrl = url) {
     const group = {
-      name, type, proxies: [...proxies], url,
+      name, type, proxies: [...proxies], url: testUrl,
       interval: 300, lazy: false, 'exclude-filter': exclude,
       // 正常有节点时不影响选择；集合更新后若意外变空，拒绝请求而不自动直连。
       'empty-fallback': 'REJECT'
@@ -148,7 +148,7 @@ function main(config, profileName) {
     if (providerNames.length) group.use = [...providerNames];
     if (type === 'url-test') {
       const isStandardPreferred = name === preferredName || name === jpSgName;
-      group.tolerance = isStandardPreferred ? 15 : 30;
+      group.tolerance = isStandardPreferred || name === aiName ? 15 : 30;
       // 对 use 引入的集合节点应用同一条低倍率排除规则。
       if (isStandardPreferred) group['exclude-filter'] = [exclude, lowRate].join('|');
     }
@@ -170,14 +170,13 @@ function main(config, profileName) {
     name: geminiName, type: 'select',
     // AI 放在首位，仍可手选节点；AI 不反向引用 Gemini。
     proxies: [aiName, ...nodeNames],
+    url: 'https://gemini.google.com/',
     'exclude-filter': info,
     'empty-fallback': 'REJECT'
   };
   if (providerNames.length) gemini.use = [...providerNames];
-  const ai = {
-    name: aiName, type: 'select',
-    proxies: [...preferredGroups]
-  };
+  // AI 直接测试全部有效节点，不按地区或倍率筛选。
+  const ai = automatic(aiName, 'url-test', nodeNames, info, 'https://chatgpt.com/');
   const relay = {
     name: relayName, type: 'select',
     proxies: [manualName, preferredName, aiName, 'DIRECT']
