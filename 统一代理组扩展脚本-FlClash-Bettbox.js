@@ -175,8 +175,9 @@ function main(config, profileName) {
     'empty-fallback': 'REJECT'
   };
   if (providerNames.length) gemini.use = [...providerNames];
-  // AI 直接测试全部有效节点，不按地区或倍率筛选。
-  const ai = automatic(aiName, 'url-test', nodeNames, info, 'https://chatgpt.com/');
+  // AI 排除港澳台及机场提示，不按倍率筛选。
+  const ai = automatic(aiName, 'url-test', nonRegionalNodes,
+    [info, region].join('|'), 'https://chatgpt.com/');
   const relay = {
     name: relayName, type: 'select',
     proxies: [manualName, preferredName, aiName, 'DIRECT']
