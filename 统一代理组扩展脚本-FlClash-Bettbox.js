@@ -1,9 +1,9 @@
-// FlClash / Bettbox 版本：各机场统一为七个代理组。
+// FlClash / Bettbox 版本：各机场统一为八个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择','AI','Google','优选自动','低倍率优选自动','AI中转站','剔除节点'];
-  const [manualName, aiName, googleName, preferredName, lowRateName, relayName, excludedName] = names;
-  const preferredGroups = [preferredName, lowRateName];
+  const names = ['手动选择','AI','Google','优选自动','低倍率优选自动','低倍率优选自动-JP&SG','AI中转站','剔除节点'];
+  const [manualName, aiName, googleName, preferredName, lowRateName, lowRateJpSgName, relayName, excludedName] = names;
+  const preferredGroups = [preferredName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const googleTestUrl = 'https://gemini.google.com/';
   const region = [
@@ -17,6 +17,11 @@ function main(config, profileName) {
   // 未标倍率、1倍率及更高倍率不加入；这里只识别标记，不查询机场计费。
   const lowRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
   const lowRateRE = new RegExp(lowRate);
+  const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
+  const jpSgRE = new RegExp(jpSg, 'i');
+  const jpSgFilter = '(?i:' + jpSg + ')';
+  // Mihomo 的集合过滤使用单个正则，两个前瞻确保地区和倍率同时匹配、顺序不限。
+  const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
   const seenExcludedNames = new Set();
@@ -53,6 +58,7 @@ function main(config, profileName) {
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
   const preferredNodes = nonRegionalNodes.filter(n => !lowRateRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
+  const lowRateJpSgNodes = lowRateNodes.filter(n => jpSgRE.test(n));
   // 链式节点的拨号依赖必须仍然存在。仅将原组中唯一且确定的出口展开，
   // 多出口组不擅自改选，也不映射到包含当前节点的统一组，以免产生循环。
   const originalGroups = new Map(
@@ -136,7 +142,7 @@ function main(config, profileName) {
       'empty-fallback': 'REJECT'
     };
     if (providerNames.length) group.use = [...providerNames];
-    group.tolerance = name === lowRateName ? 30 : 15;
+    group.tolerance = name === lowRateName || name === lowRateJpSgName ? 30 : 15;
     if (name === preferredName) group['exclude-filter'] = [exclude, lowRate].join('|');
     return group;
   }
@@ -171,6 +177,10 @@ function main(config, profileName) {
       ...automatic(lowRateName, lowRateNodes, [info, region].join('|')),
       // 通过 use 引入的节点也按倍率筛选。
       filter: lowRate
+    },
+    {
+      ...automatic(lowRateJpSgName, lowRateJpSgNodes, [info, region].join('|')),
+      filter: lowRateJpSgFilter
     },
     relay,
     excluded
