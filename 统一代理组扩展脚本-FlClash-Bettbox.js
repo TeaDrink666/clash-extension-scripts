@@ -275,26 +275,11 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,perplexity.ai,AI',
     'DOMAIN-SUFFIX,notebooklm.google.com,AI',
 
-    // GitHub：主站、API、Raw、Release、Pages、容器仓库及 Copilot 专用域名。
-    'DOMAIN-SUFFIX,github.com,优选自动',
-    'DOMAIN-SUFFIX,githubusercontent.com,优选自动',
-    'DOMAIN-SUFFIX,githubassets.com,优选自动',
-    'DOMAIN-SUFFIX,github.io,优选自动',
-    'DOMAIN-SUFFIX,github.dev,优选自动',
-    'DOMAIN-SUFFIX,githubapp.com,优选自动',
+    // GitHub：关键词覆盖主站、资源域名和专用 S3 主机，补充短域名。
+    'DOMAIN-KEYWORD,github,优选自动',
     'DOMAIN-SUFFIX,ghcr.io,优选自动',
-    'DOMAIN-SUFFIX,githubcopilot.com,优选自动',
-    'DOMAIN-SUFFIX,github.blog,优选自动',
-    'DOMAIN-SUFFIX,github.community,优选自动',
-    'DOMAIN-SUFFIX,githubstatus.com,优选自动',
     'DOMAIN-SUFFIX,gh.io,优选自动',
     'DOMAIN-SUFFIX,git.io,优选自动',
-    'DOMAIN,github-cloud.s3.amazonaws.com,优选自动',
-    'DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com,优选自动',
-    'DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com,优选自动',
-    'DOMAIN,github-production-repository-image-32fea6.s3.amazonaws.com,优选自动',
-    'DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com,优选自动',
-    'DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com,优选自动',
 
     // Google 大流量例外：优先于 Google 兜底。Drive 主站的页面请求也走此组。
     'GEOSITE,youtube,手动选择',
