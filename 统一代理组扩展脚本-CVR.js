@@ -193,6 +193,8 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,oaiusercontent.com,AI',
     'DOMAIN-SUFFIX,oaistatsig.com,AI',
     'DOMAIN,cdn.openaimerge.com,AI',
+    // Cloudflare 共享服务：包括 NEL 和验证码验证。
+    'DOMAIN-SUFFIX,cloudflare.com,AI',
 
     // Grok：网页及 x.ai 域名（含其 API 子域名）。
     'DOMAIN-SUFFIX,grok.com,AI',
