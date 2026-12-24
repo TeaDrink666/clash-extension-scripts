@@ -137,7 +137,7 @@ function main(config, profileName) {
   const google = automatic(googleName, nodeNames, info, googleTestUrl);
   // AI 排除港澳台及机场提示，不按倍率筛选。
   const ai = automatic(aiName, nonRegionalNodes,
-    [info, region].join('|'));
+    [info, region].join('|'), 'https://chatgpt.com/');
   const relay = {
     name: relayName, type: 'select',
     proxies: [manualName, preferredName, aiName, 'DIRECT']
