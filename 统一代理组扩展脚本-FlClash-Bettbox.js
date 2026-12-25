@@ -201,8 +201,9 @@ function main(config, profileName) {
     ...(config.profile || {}),
     'store-selected': true
   };
-  // 对齐 Clash Verge Rev v2.5.10 的应用内 DNS 覆写默认模板。
-  const cvrDnsDefaults = {
+  // 国内 DNS 及校园网系统 DNS 保持直连；节点域名独立解析，避免 DNS 与 AI 组循环依赖。
+  const localDns = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query', 'system'];
+  const dnsDefaults = {
     enable: true,
     listen: ':53',
     'enhanced-mode': 'fake-ip',
@@ -229,20 +230,19 @@ function main(config, profileName) {
     'default-nameserver': [
       'system',
       '223.6.6.6',
-      '8.8.8.8',
       '2400:3200::1',
-      '2001:4860:4860::8888',
     ],
+    // 境外 DNS 使用 IP 字面量的 DoH，明确经 AI 组连接，无需 respect-rules。
     nameserver: [
-      '8.8.8.8',
-      'https://doh.pub/dns-query',
-      'https://dns.alidns.com/dns-query',
-      'system',
+      'https://8.8.8.8/dns-query#' + aiName,
+      'https://1.1.1.1/dns-query#' + aiName,
+      ...localDns,
     ],
     fallback: [],
     'nameserver-policy': {},
-    'proxy-server-nameserver': [],
-    'direct-nameserver': [],
+    'proxy-server-nameserver': [...localDns],
+    'proxy-server-nameserver-policy': {},
+    'direct-nameserver': [...localDns],
     'direct-nameserver-follow-policy': false,
     'fallback-filter': {
       geoip: true,
@@ -251,14 +251,8 @@ function main(config, profileName) {
       domain: ['+.google.com', '+.facebook.com', '+.youtube.com'],
     },
   };
-  // CVR 只覆写开启的布尔项和非空字段；关闭或留空的项保留订阅原值。
-  const cvrDnsOverrides = Object.fromEntries(Object.entries(cvrDnsDefaults).filter(([, value]) => {
-    if (typeof value === 'boolean') return value;
-    if (typeof value === 'string') return value.trim().length > 0;
-    if (Array.isArray(value)) return value.length > 0;
-    return value != null && (typeof value !== 'object' || Object.keys(value).length > 0);
-  }));
-  config.dns = { ...(config.dns || {}), ...cvrDnsOverrides };
+  // DNS 上游与策略由脚本统一覆写，包括空列表；防止订阅旧策略绕过指定出口。
+  config.dns = { ...(config.dns || {}), ...dnsDefaults };
   config.mode = 'rule';
   // 机场额外规则：原来的“一分机场”统一映射为“手动选择”。
   // 下列规则优先于后面的国内/局域网默认规则，按从上到下的顺序匹配。
