@@ -239,11 +239,15 @@ function main(config, profileName) {
       ...localDns,
     ],
     fallback: [],
-    'nameserver-policy': {},
+    // 校园算力平台仅使用已验证可用的学校权威 DNS；不影响其他域名。
+    'nameserver-policy': {
+      'zsglxt.henu.edu.cn': '202.196.96.131#DIRECT',
+    },
     'proxy-server-nameserver': [...localDns],
     'proxy-server-nameserver-policy': {},
     'direct-nameserver': [...localDns],
-    'direct-nameserver-follow-policy': false,
+    // DIRECT 重新解析时也必须遵循该独立策略。
+    'direct-nameserver-follow-policy': true,
     'fallback-filter': {
       geoip: true,
       'geoip-code': 'CN',
