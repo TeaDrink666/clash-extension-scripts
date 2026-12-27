@@ -287,13 +287,8 @@ function main(config, profileName) {
     'DOMAIN-SUFFIX,gh.io,优选自动',
     'DOMAIN-SUFFIX,git.io,优选自动',
 
-    // Google 大流量例外：优先于 Google 兜底。Drive 主站的页面请求也走此组。
+    // YouTube 和 Drive 大流量例外：优先于 Google 兜底；Play 下载随 Google。
     'GEOSITE,youtube,手动选择',
-    'DOMAIN-SUFFIX,gvt1.com,手动选择',
-    'DOMAIN-SUFFIX,gvt1-cn.com,手动选择',
-    'DOMAIN-SUFFIX,xn--ngstr-lra8j.com,手动选择',
-    'DOMAIN,dl.google.com,手动选择',
-    'DOMAIN,dl-ssl.google.com,手动选择',
     'DOMAIN-SUFFIX,drive.google.com,手动选择',
     'DOMAIN-SUFFIX,drive.usercontent.google.com,手动选择',
 
