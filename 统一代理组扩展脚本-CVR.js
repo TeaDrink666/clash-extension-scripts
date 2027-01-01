@@ -14,10 +14,8 @@ function main(config, profileName) {
   const info = '剩余|剩餘|流量|到期|有效期|套餐|重置|官网|官網|订阅|訂閱';
   const infoRE = new RegExp(info);
   // 低倍率优选组：名称标记必须大于 0 且小于 0.5（不含 0.5）。
-  // 普通优选自动仍排除全部 0 < 倍率 < 1 的节点；仅按名称识别，不查询机场计费。
-  const discountRate = '(^|[^0-9.])0\\.[0-9]*[1-9][0-9]*\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
+  // 普通优选自动只排除上述低倍率节点；仅按名称识别，不查询机场计费。
   const lowRate = '(^|[^0-9.])0\\.(?:[1-4][0-9]*|0[0-9]*[1-9][0-9]*)\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
-  const discountRateRE = new RegExp(discountRate);
   const lowRateRE = new RegExp(lowRate);
   const jpSg = '日本|東京|东京|大阪|新加坡|新嘉坡|狮城|獅城|🇯🇵|🇸🇬|japan|tokyo|osaka|singapore|(^|[^a-z])(jp|sg|jpn|sgp)([^a-z]|$)';
   const jpSgRE = new RegExp(jpSg, 'i');
@@ -58,7 +56,7 @@ function main(config, profileName) {
     throw new Error('没有节点或代理集合，请确认脚本执行顺序。');
   }
   const nonRegionalNodes = nodeNames.filter(n => !regionRE.test(n));
-  const preferredNodes = nonRegionalNodes.filter(n => !discountRateRE.test(n));
+  const preferredNodes = nonRegionalNodes.filter(n => !lowRateRE.test(n));
   const lowRateNodes = nonRegionalNodes.filter(n => lowRateRE.test(n));
   const lowRateJpSgNodes = lowRateNodes.filter(n => jpSgRE.test(n));
   // 链式节点的拨号依赖必须仍然存在。仅将原组中唯一且确定的出口展开，
@@ -129,7 +127,7 @@ function main(config, profileName) {
     };
     if (providerNames.length) group.use = [...providerNames];
     group.tolerance = name === lowRateName || name === lowRateJpSgName ? 30 : 15;
-    if (name === preferredName) group['exclude-filter'] = [exclude, discountRate].join('|');
+    if (name === preferredName) group['exclude-filter'] = [exclude, lowRate].join('|');
     return group;
   }
   const manual = {
