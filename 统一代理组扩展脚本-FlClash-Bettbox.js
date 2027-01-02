@@ -13,6 +13,10 @@ function main(config, profileName) {
   ].join('|');
   const info = '剩余|剩餘|流量|到期|有效期|套餐|重置|官网|官網|订阅|訂閱';
   const infoRE = new RegExp(info);
+  // Bettbox 对各成员执行脚本后才按连接参数聚合去重，并保留先出现的名称。
+  // 仅在聚合模式调整输出，FlClash、单订阅和独立内核仍使用原有行为。
+  const isBettboxAggregation = typeof BettboxContext !== 'undefined' &&
+    BettboxContext != null && BettboxContext.isAggregation === true;
   // 低倍率优选组：名称标记必须大于 0 且小于 0.5（不含 0.5）。
   // 普通优选自动只排除上述低倍率节点；仅按名称识别，不查询机场计费。
   const lowRate = '(^|[^0-9.])0\\.(?:[1-4][0-9]*|0[0-9]*[1-9][0-9]*)\\s*(?:倍率|[xX×](?:$|[^0-9A-Za-z.]))';
@@ -166,8 +170,16 @@ function main(config, profileName) {
     'empty-fallback': 'REJECT'
   };
   if (providerNames.length) excluded.use = [...providerNames];
-  else if (!excluded.proxies.length) excluded.proxies = ['REJECT'];
-  config.proxies = namedNodes;
+  if (isBettboxAggregation) {
+    // 聚合会将被去重名称的组引用重映射到保留节点，故这里按聚合后的名称筛选，
+    // 避免真实线路因原提示名称的引用而出现在「剔除节点」组中。
+    excluded.proxies = [];
+    excluded['include-all-proxies'] = true;
+  } else if (!providerNames.length && !excluded.proxies.length) {
+    excluded.proxies = ['REJECT'];
+  }
+  // 每个订阅内真实线路优先；不改变真实线路之间或提示条目之间的原始顺序。
+  config.proxies = isBettboxAggregation ? [...nodes, ...excludedNodes] : namedNodes;
   config['proxy-groups'] = [
     manual,
     ai,

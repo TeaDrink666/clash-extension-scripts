@@ -14,6 +14,8 @@
 
 「剔除节点」列出被剩余流量、到期、订阅等名称关键词筛掉的条目，也包含代理集合中的匹配条目。这个组不参与分流，也不会被其他组引用。仅因地区或倍率不符合而没进某个优选组的节点，不属于这里。
 
+Bettbox 多订阅聚合时，各成员的真实线路优先于信息提示条目，并在聚合后按名称生成「剔除节点」组，避免同参数提示项覆盖真实线路。不同订阅之间的去重优先级及同参数真实线路合并仍由 Bettbox 决定。单订阅、FlClash 和 CVR 行为不变。
+
 脚本保留订阅节点与代理集合，替换机场原有代理组及路由规则。国内和局域网直连，其余通过“手动选择”；AI、Bing、Steam 及个人网站另有专用规则，使用前可按需修改。
 
 仓库不包含订阅链接、节点凭据或客户端配置。本地修改后，需要重新复制到客户端才能生效。
@@ -28,9 +30,9 @@ GitHub 相关流量直接走「优选自动」，不跟随「手动选择」的�
 
 ## Google 分流
 
-YouTube、Google Play／Chrome 的主要下载域名（`gvt1.com`、`gvt1-cn.com`、`xn--ngstr-lra8j.com`、`dl.google.com`、`dl-ssl.google.com`），以及 `drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。
+YouTube、`drive.google.com` 和 `drive.usercontent.google.com` 优先走「手动选择」。其中 Drive 主站按域名分流，页面请求也走「手动选择」。Google Play／Chrome 下载不再设置「手动选择」专用例外，通常按 Google 分流；共享域名若先匹配 YouTube 等规则，则按首条命中为准。
 
-其余由 `GEOSITE,google` 覆盖的流量走「Google」，包括搜索、登录和 Play 商店浏览；Gemini、Antigravity、AI Studio 短域名、reCAPTCHA 和 `googleusercontent.com` 同样走「Google」。NotebookLM 保留「AI」，优先于 Google 兜底。需使用含 `google`、`youtube` 分类的 GeoSite 数据。
+其余由 `GEOSITE,google` 覆盖的流量走「Google」，包括搜索、登录和 Play 商店浏览及下载；Gemini、Antigravity、AI Studio 短域名、reCAPTCHA 和 `googleusercontent.com` 同样走「Google」。NotebookLM 保留「AI」，优先于 Google 兜底。需使用含 `google`、`youtube` 分类的 GeoSite 数据。
 
 「Google」仍用 `https://gemini.google.com/` 自动测速，不限制地区或倍率。测速不等于验证各项服务可用；按域名分流也不能保证覆盖所有下载路径。
 
