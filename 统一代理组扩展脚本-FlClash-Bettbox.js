@@ -1,8 +1,8 @@
-// FlClash / Bettbox 版本：各机场统一为八个代理组。
+// FlClash / Bettbox 版本：各机场统一为七个代理组。
 // 默认启用 Fake-IP DNS 和 IPv6，客户端覆写可能改变最终生效值。
 function main(config, profileName) {
-  const names = ['手动选择','AI','Google','优选自动','低倍率优选自动','低倍率优选自动-JP&SG','AI中转站','剔除节点'];
-  const [manualName, aiName, googleName, preferredName, lowRateName, lowRateJpSgName, relayName, excludedName] = names;
+  const names = ['手动选择','AI','Google','优选自动','低倍率优选自动','低倍率优选自动-JP&SG','AI中转站'];
+  const [manualName, aiName, googleName, preferredName, lowRateName, lowRateJpSgName, relayName] = names;
   const preferredGroups = [preferredName, lowRateName, lowRateJpSgName];
   const url = 'https://www.gstatic.com/generate_204';
   const googleTestUrl = 'https://gemini.google.com/';
@@ -28,23 +28,21 @@ function main(config, profileName) {
   const lowRateJpSgFilter = '^(?=[\\s\\S]*' + jpSgFilter + ')(?=[\\s\\S]*(?:' + lowRate + '))';
   // JS 和 Mihomo 的正则语法不同：显式节点用 JS 正则，集合用 region。
   const regionRE = /香港|澳门|澳門|台湾|台灣|臺灣|台北|臺北|高雄|新北|🇭🇰|🇲🇴|🇹🇼|hong[ _-]*kong|maca[ou]|taiwan|taipei|(^|[^a-z])(hk|hkg|mo|mac|tw|twn)([^a-z]|$)/i;
-  const seenExcludedNames = new Set();
+  const seenInfoNames = new Set();
   const namedNodes = (config.proxies || []).filter(p => {
     if (!p || typeof p.name !== 'string') return false;
     // 名称相同的机场提示只显示一次，不让重复提示阻塞正常节点。
     if (!infoRE.test(p.name)) return true;
-    if (seenExcludedNames.has(p.name)) return false;
-    seenExcludedNames.add(p.name);
+    if (seenInfoNames.has(p.name)) return false;
+    seenInfoNames.add(p.name);
     return true;
   });
-  const nodes = namedNodes.filter(p => !infoRE.test(p.name));
-  const excludedNodes = namedNodes.filter(p => infoRE.test(p.name));
-  const nodeNames = nodes.map(p => p.name);
-  const allNodeNames = namedNodes.map(p => p.name);
-  if (new Set(allNodeNames).size !== allNodeNames.length) {
+  // 不再按机场提示关键词剔除候选节点；各分组只按自身的地区、倍率条件筛选。
+  const nodeNames = namedNodes.map(p => p.name);
+  if (new Set(nodeNames).size !== nodeNames.length) {
     throw new Error('节点名称重复，请先为重复节点改名。');
   }
-  if (allNodeNames.some(n => names.includes(n))) {
+  if (nodeNames.some(n => names.includes(n))) {
     throw new Error('节点名称与统一代理组同名，请先重命名该节点。');
   }
   const providers = config['proxy-providers'] || {};
@@ -93,8 +91,7 @@ function main(config, profileName) {
   // 只给尚未指定 IP 版本的域名节点设双栈默认值；IP 字面量、显式设置和直连出口不变。
   function setDualStackForDomainNode(node) {
     if (node['ip-version'] != null || node.type === 'direct' ||
-        typeof node.server !== 'string' || typeof node.name !== 'string' ||
-        infoRE.test(node.name)) return;
+        typeof node.server !== 'string' || typeof node.name !== 'string') return;
     const host = node.server.trim().replace(/\.$/, '');
     if (/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)+$/i.test(host) && !/^[0-9.]+$/.test(host)) {
       node['ip-version'] = 'dual';
@@ -104,7 +101,7 @@ function main(config, profileName) {
     normalizeDialer(node);
     setDualStackForDomainNode(node);
   }
-  const nodesByName = new Map(nodes.map(node => [node.name, node]));
+  const nodesByName = new Map(namedNodes.map(node => [node.name, node]));
   const completed = new Set();
   function checkChain(name, visiting = new Set()) {
     if (visiting.has(name)) throw new Error('链式代理节点依赖循环：' + name);
@@ -141,10 +138,11 @@ function main(config, profileName) {
   function automatic(name, proxies, exclude, testUrl = url) {
     const group = {
       name, type: 'url-test', proxies: proxies.length || providerNames.length ? [...proxies] : ['REJECT'], url: testUrl,
-      interval: 300, lazy: false, 'exclude-filter': exclude,
+      interval: 300, lazy: false,
       // 正常有节点时不影响选择；集合更新后若意外变空，拒绝请求而不自动直连。
       'empty-fallback': 'REJECT'
     };
+    if (exclude) group['exclude-filter'] = exclude;
     if (providerNames.length) group.use = [...providerNames];
     group.tolerance = name === lowRateName || name === lowRateJpSgName ? 30 : 15;
     if (name === preferredName) group['exclude-filter'] = [exclude, lowRate].join('|');
@@ -154,48 +152,34 @@ function main(config, profileName) {
     name: manualName, type: 'select',
     proxies: [...preferredGroups]
   };
-  const google = automatic(googleName, nodeNames, info, googleTestUrl);
-  // AI 排除港澳台及机场提示，不按倍率筛选。
+  const google = automatic(googleName, nodeNames, '', googleTestUrl);
+  // AI 排除港澳台，不按倍率或机场提示关键词筛选。
   const ai = automatic(aiName, nonRegionalNodes,
-    [info, region].join('|'), 'https://chatgpt.com/');
+    region, 'https://chatgpt.com/');
   const relay = {
     name: relayName, type: 'select',
     proxies: [manualName, preferredName, aiName, 'DIRECT']
   };
-  // 保留被名称规则剔除的节点，以便查看；不让正常分组或分流规则引用此组。
-  const excluded = {
-    name: excludedName, type: 'select',
-    proxies: excludedNodes.map(p => p.name),
-    filter: info,
-    'empty-fallback': 'REJECT'
-  };
-  if (providerNames.length) excluded.use = [...providerNames];
-  if (isBettboxAggregation) {
-    // 聚合会将被去重名称的组引用重映射到保留节点，故这里按聚合后的名称筛选，
-    // 避免真实线路因原提示名称的引用而出现在「剔除节点」组中。
-    excluded.proxies = [];
-    excluded['include-all-proxies'] = true;
-  } else if (!providerNames.length && !excluded.proxies.length) {
-    excluded.proxies = ['REJECT'];
-  }
-  // 每个订阅内真实线路优先；不改变真实线路之间或提示条目之间的原始顺序。
-  config.proxies = isBettboxAggregation ? [...nodes, ...excludedNodes] : namedNodes;
+  // 聚合前仍让真实线路排在提示条目前面，避免同参数节点去重时丢失地区和倍率名称。
+  // 仅调整顺序，不删除任何条目。
+  config.proxies = isBettboxAggregation
+    ? [...namedNodes.filter(p => !infoRE.test(p.name)), ...namedNodes.filter(p => infoRE.test(p.name))]
+    : namedNodes;
   config['proxy-groups'] = [
     manual,
     ai,
     google,
-    automatic(preferredName, preferredNodes, [info, region].join('|')),
+    automatic(preferredName, preferredNodes, region),
     {
-      ...automatic(lowRateName, lowRateNodes, [info, region].join('|')),
+      ...automatic(lowRateName, lowRateNodes, region),
       // 通过 use 引入的节点也按倍率筛选。
       filter: lowRate
     },
     {
-      ...automatic(lowRateJpSgName, lowRateJpSgNodes, [info, region].join('|')),
+      ...automatic(lowRateJpSgName, lowRateJpSgNodes, region),
       filter: lowRateJpSgFilter
     },
-    relay,
-    excluded
+    relay
   ];
   // 国内及局域网直连，其余交给手动选择。
   // GEOSITE / GEOIP 依赖客户端地理数据库，首次使用可能需要下载。
